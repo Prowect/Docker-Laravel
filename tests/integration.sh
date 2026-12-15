@@ -113,4 +113,9 @@ if [ "$HEALTHY" != true ]; then
     exit 1
 fi
 
+if [ -n "${TEST_APP_HTTP_PATH:-}" ]; then
+    docker exec "$CONTAINER_ID" curl --fail --silent --show-error \
+        "http://127.0.0.1${TEST_APP_HTTP_PATH}" > /dev/null
+fi
+
 echo "[$RUN_ID] Derived-image integration test passed."

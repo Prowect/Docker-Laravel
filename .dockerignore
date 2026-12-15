@@ -1,0 +1,8 @@
+# Only runtime sources belong in the base-image build context.
+**
+!Dockerfile
+!entrypoint.sh
+!config/
+!config/**
+!service/
+!service/**

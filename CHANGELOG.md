@@ -2,6 +2,27 @@
 
 All notable changes to this project are documented in this file.
 
+## [3.0.7] - 2026-12-15
+
+### Security
+
+- Require fixed BusyBox, OpenSSL, libxml2, Node.js 24 and SQLite packages from Alpine 3.24.
+- Patch npm's internal tar to the API-compatible 7.5.24 release and remove the older duplicate Alpine npm installation while preserving tool paths. The 21 findings requiring tar 8 remain acknowledged and unresolved.
+- Scan AMD64 and ARM64 images with Trivy 0.77.0. HIGH/CRITICAL findings remain visible in workflow warnings, the job summary and JSON reports without blocking publication or hiding unfixed findings.
+
+### Changed
+
+- Update NGINX from 1.31.9 to 1.31.11 with a pinned multi-architecture digest, Composer from 2.11.2 to the verified 2.11.4 release, and Node.js from 24.22.3 to 24.24.0.
+- Retain PHP 8.5.13, npm 11.21.3, all existing PHP extensions and the combined development/build/production image.
+- Restrict the Docker build context to runtime sources and remove the npm installation cache.
+
+### Added
+
+- Daily fresh security rebuilds and a manual CI trigger; builds, functional tests and scan execution must succeed. Vulnerability findings are informational.
+- Renovate configuration for compatible NGINX, npm, tar, Trivy and GitHub Actions updates without automatic merges.
+- npm archive/lockfile/ci/npx tests and real Laravel 12/13 production-build and HTTP tests.
+- Security update report with before/after package versions, scan results and compatibility limits. Existing Laravel 12.20.0 examples fail on the same PHP constraints with v3.0.6 and this release; their dependencies require a project-level update.
+
 ## [3.0.6] - 2026-11-20
 
 ### Security

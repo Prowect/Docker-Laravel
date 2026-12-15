@@ -5,10 +5,10 @@ This Docker image provides everything you need to set up a Laravel application. 
 Following packages are included:
  - Alpine Linux (3.24)
  - PHP and PHP-FPM (8.5.13 or newer within PHP 8.5)
- - Composer (2.11.2)
- - NGINX (1.31.9)
- - Node.js (24 LTS, from Alpine 3.24)
- - npm (11.21.3)
+ - Composer (2.11.4)
+ - NGINX (1.31.11)
+ - Node.js (24.24.0 or newer 24.x LTS, from Alpine 3.24)
+ - npm (11.21.3, with the compatible tar 7.5.24 security patch)
 
 Also already included/supported:
  - Cronjobs (using php artisan schedule:run)
@@ -35,7 +35,26 @@ Repeat the derived-image build without cache and run multiple builds in parallel
 ./run-tests.sh --app /absolute/path/to/laravel --repeat 10 --parallel 3
 ```
 
-The Laravel project is copied to a temporary test context. Its source files are not modified, and local secrets, `vendor`, `node_modules` and existing Vite build artifacts are excluded. Projects with a `package.json` must also provide a `package-lock.json` or `npm-shrinkwrap.json`, because the production build uses `npm ci`. Functional tests are intentionally local; CI only builds and vulnerability-scans the base image before publishing it.
+The Laravel project is copied to a temporary test context. Its source files are not modified, and local secrets, `vendor`, `node_modules` and existing Vite build artifacts are excluded. Projects with a `package.json` must also provide a `package-lock.json` or `npm-shrinkwrap.json`, because the production build uses `npm ci`.
+
+Test fresh Laravel 12 and 13 applications, including production Composer/Vite builds and the application's HTTP health route:
+
+```sh
+./tests/laravel.sh docker-laravel:test 12
+./tests/laravel.sh docker-laravel:test 13
+```
+
+CI runs the base-image tests on AMD64 and ARM64, tests Laravel 12 and 13 on AMD64, and scans both base images before publishing.
+
+## Security maintenance
+
+GitHub Actions rebuilds with `--pull --no-cache` daily at 04:17 UTC and on manual runs, in addition to the existing push, tag and pull-request triggers. Trivy 0.77.0 scans OS and library packages on both architectures. HIGH/CRITICAL findings are informational: counts appear in the job summary and as workflow warnings, and JSON reports are retained for 30 days. Findings do not block publication; no unfixed vulnerabilities are hidden. Build, functional-test and scanner execution errors still fail the workflow.
+
+After the workflow is merged, successful scheduled builds refresh `latest`. Version tags remain tied to the existing `v*` release process. The current candidate has 21 acknowledged HIGH findings in npm's tar dependency. See [the security update report](SECURITY-UPDATE.md).
+
+Enable the Renovate GitHub App for this repository to activate `renovate.json`. It proposes updates for the pinned NGINX digest/tag, GitHub Actions, Trivy, npm and the compatible tar patch. Automatic merging is disabled. NGINX stays on Alpine 3.24, npm on 11.x, and tar on 7.x until their migrations have been reviewed. Composer updates still require updating both the download URL and the official SHA-256 checksum in the Dockerfile.
+
+The Docker build context contains only the Dockerfile, runtime configuration, service scripts and entrypoint. Local data, example applications, credentials and Git history never enter the base-image context. Dependency installation precedes configuration copies so configuration changes reuse dependency layers during local builds. CI deliberately rebuilds dependencies without cache for security checks; its final publishing step reuses the already tested architecture layers from the same Buildx builder.
 
 ## Getting started
 

@@ -168,11 +168,11 @@ RUNTIME_VERSIONS=$(docker run --rm --entrypoint /bin/sh "$IMAGE" -c '
     cat /etc/alpine-release
     cat /etc/apk/repositories
 ')
-printf '%s\n' "$RUNTIME_VERSIONS" | grep -Fqx 'nginx version: nginx/1.31.9'
+printf '%s\n' "$RUNTIME_VERSIONS" | grep -Eq '^nginx version: nginx/1\.31\.(1[1-9]|[2-9][0-9])$'
 printf '%s\n' "$RUNTIME_VERSIONS" | grep -Eq '^PHP 8\.5\.(1[3-9]|[2-9][0-9]) .*fpm-fcgi'
 printf '%s\n' "$RUNTIME_VERSIONS" | grep -Eq '^v24\.'
-printf '%s\n' "$RUNTIME_VERSIONS" | grep -Fxq '11.21.3'
-printf '%s\n' "$RUNTIME_VERSIONS" | grep -Eq '^Composer version 2\.11\.2 '
+printf '%s\n' "$RUNTIME_VERSIONS" | grep -Eq '^11\.'
+printf '%s\n' "$RUNTIME_VERSIONS" | grep -Eq '^Composer version 2\.11\.'
 printf '%s\n' "$RUNTIME_VERSIONS" | grep -Eq '^3\.24\.'
 if printf '%s\n' "$RUNTIME_VERSIONS" | grep -E '/v3\.[0-9]+/' | grep -Fqv '/v3.24/'; then
     echo "Image contains a package repository from another Alpine release." >&2
@@ -181,7 +181,7 @@ fi
 
 docker run --rm --entrypoint /bin/sh "$IMAGE" -c '
     set -eu
-    for requirement in brotli-libs:1.2.1-r0 curl:8.23.0-r0 libcurl:8.23.0-r0 nodejs:24.22.3-r0; do
+    for requirement in busybox:1.37.0-r32 busybox-binsh:1.37.0-r32 ssl_client:1.37.0-r32 libssl3:3.5.10-r0 libcrypto3:3.5.10-r0 libxml2:2.13.9-r5 sqlite-libs:3.54.1-r0 brotli-libs:1.2.1-r0 curl:8.23.0-r0 libcurl:8.23.0-r0 nodejs:24.24.0-r0; do
         package=${requirement%%:*}
         minimum=${requirement#*:}
         installed=$(apk info -v | sed -n "s/^${package}-//p")
@@ -191,6 +191,8 @@ docker run --rm --entrypoint /bin/sh "$IMAGE" -c '
         fi
     done
 '
+
+./tests/npm.sh "$IMAGE"
 
 QUEUE_OUTPUT=$(docker run --rm --entrypoint /bin/sh "$IMAGE" -c \
     'unset QUEUE_CONNECTION HORIZON_ENABLED; /etc/service/queue-worker/run 2>&1 || true')

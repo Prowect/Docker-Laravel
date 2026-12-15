@@ -1,4 +1,4 @@
-FROM nginx:1.31.9-alpine3.24@sha256:90b6bd2aec278b16b98221d64deb1d6d35d164567f507ab0716e6053878315aa
+FROM nginx:1.31.11-alpine3.24@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
 
 LABEL org.opencontainers.image.title="Docker Laravel by Prowect"
 LABEL org.opencontainers.image.description="Docker image for Laravel applications"
@@ -10,12 +10,33 @@ ENV PHP_VERSION=php85
 ENV PHP_FPM_VERSION=php-fpm85
 ENV PHP_INI_DIR=/etc/php85
 
+# renovate: datasource=npm depName=npm
+ARG NPM_VERSION=11.21.3
+# Keep tar on npm's supported API until npm migrates to tar 8.
+# renovate: datasource=npm depName=tar
+ARG NPM_TAR_VERSION=7.5.24
+
 RUN set -eux; \
     apk upgrade --no-cache; \
-    apk add --no-cache 'brotli-libs>=1.2.1-r0' 'curl>=8.23.0-r0' \
+    apk add --no-cache 'busybox>=1.37.0-r32' \
+        'libssl3>=3.5.10-r0' 'libcrypto3>=3.5.10-r0' \
+        'libxml2>=2.13.9-r5' 'sqlite-libs>=3.54.1-r0' \
+        'brotli-libs>=1.2.1-r0' 'curl>=8.23.0-r0' \
         'libcurl>=8.23.0-r0' exiftool imagemagick nghttp2 runit vim \
-        'nodejs>=24.22.3-r0' 'nodejs<25' 'npm<12'; \
-    npm install --global npm@11.21.3; \
+        'nodejs>=24.24.0-r0' 'nodejs<25' 'npm<12'; \
+    npm install --global --ignore-scripts --no-audit --no-fund \
+        npm@${NPM_VERSION} tar@${NPM_TAR_VERSION}; \
+    npm_root=$(npm root -g); \
+    rm -rf "$npm_root/npm/node_modules/tar"; \
+    mv "$npm_root/tar" "$npm_root/npm/node_modules/tar"; \
+    # Remove Alpine's older npm copy and retain its public tool paths.
+    apk del --no-cache npm; \
+    ln -s /usr/local/bin/npm /usr/bin/npm; \
+    ln -s /usr/local/bin/npx /usr/bin/npx; \
+    ln -s "$npm_root/npm/node_modules/node-gyp/bin/node-gyp.js" /usr/bin/node-gyp; \
+    mkdir -p /usr/lib/node_modules; \
+    ln -s "$npm_root/npm" /usr/lib/node_modules/npm; \
+    npm cache clean --force; \
     apk add --no-cache \
         ${PHP_VERSION}-ctype \
         ${PHP_VERSION}-curl \
@@ -57,8 +78,8 @@ RUN set -eux; \
     php-fpm -v
 
 # install a verified Composer release
-ADD --checksum=sha256:dd158c0afd41d15fac89e1b4e47b5d42911fe316c3687cd5edac98319b25d028 \
-    https://getcomposer.org/download/2.11.2/composer.phar /usr/local/bin/composer
+ADD --checksum=sha256:564e8ef1c09f08d3e3244b652e61379ee5153a8ea014debce0490ac9f81ec8de \
+    https://getcomposer.org/download/2.11.4/composer.phar /usr/local/bin/composer
 RUN chmod +x /usr/local/bin/composer
 
 # add custom config (feel free to override these files yourself)
