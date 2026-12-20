@@ -239,4 +239,6 @@ XDEBUG_OUTPUT=$(docker run --rm \
     "$IMAGE" php -m)
 printf '%s\n' "$XDEBUG_OUTPUT" | grep -Fqx 'xdebug'
 
+./tests/xdebug.sh "$IMAGE"
+
 echo "Entrypoint tests passed."

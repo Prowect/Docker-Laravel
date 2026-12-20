@@ -17,23 +17,20 @@ CLI and `php-fpm -v` report 8.5.14 on both images. Isolated HTTP requests throug
 
 Fresh Laravel 12 and 13 production/Vite builds and application HTTP health tests passed on ARM64. The PR workflow additionally runs Laravel 12/13 on ARM64 as well as AMD64. These local results do not replace CI or existing consumer acceptance tests.
 
-## Blocking regression
+## Xdebug logger compatibility fix
 
-The full existing Xdebug configuration causes exit **133 (SIGTRAP)** in the ARM64 candidate. The same command exits **0** with v3.0.7. Loading Xdebug alone and using debug mode alone succeeds; the combined existing profile does not. The runtime test retains the failing assertion; it is moved after the FPM checks so the diagnostic coverage remains visible.
+The failure was isolated to **non-empty `xdebug.log`**, rather than a combination of modes. All individual modes and their combined configuration start successfully with the default empty log target. `/dev/stdout`, `/dev/stderr`, `/proc/self/fd/1`, `/proc/self/fd/2` and a regular writable file reproduce the startup trap. The earlier native AMD64 CI exited 132; ARM64 exited 133; v3.0.7 passed the same comparison.
 
-Minimal comparison, using each image as `IMAGE`:
+The template now explicitly retains the default empty `xdebug.log`. This avoids the broken dedicated logger while keeping `develop,coverage,debug,profile`, trigger semantics, IDE settings and `xdebug.log_level` unchanged. Xdebug documents that critical errors and errors also use PHP's error logging: https://xdebug.org/docs/all_settings#log_level . This is a configuration workaround for the package combination, not a claim that arbitrary non-empty custom log targets are fixed. Consumers overriding this setting must also leave it empty pending an upstream/package fix.
 
-```sh
-docker run --rm --ulimit core=0 --entrypoint php "$IMAGE" \
-  -d zend_extension=xdebug.so \
-  -d xdebug.mode=develop,coverage,debug,profile \
-  -d xdebug.start_with_request=trigger \
-  -d xdebug.log=/dev/stdout -d xdebug.log_level=0 -m
-```
+Exact local fixed images (previous candidate plus only the updated Xdebug template):
 
-The functional commit's [GitHub CI run](https://github.com/Prowect/Docker-Laravel/actions/runs/50664339572) independently reproduces a failure on native AMD64: npm tests and the live FPM version check pass, then enabling the existing Xdebug configuration exits **132 (SIGILL)**. The local emulated AMD64 diagnostic hung and was stopped (137), so it is not treated as an additional successful test.
+| Architecture | Tag | Local image ID |
+| --- | --- | --- |
+| ARM64 | `docker-laravel:xdebug-fix-arm64` | `sha256:f859f43899b29ceba55d662f044ce9fa1ef2f88276a825c0555e573ef1a82460` |
+| AMD64 | `docker-laravel:xdebug-fix-amd64` | `sha256:1464e5f169fcb6da77e9bd30b5baa5c188e849b3d082891abce70591611979e4` |
 
-This regression requires resolution before merging or releasing. The candidate does not disable Xdebug features to bypass it.
+`tests/xdebug.sh` passes on both fixed images. It verifies the unchanged modes, module-list startup, an actual local DBGp init/detach handshake, executed/unexecuted coverage lines, a triggered valid profiler artifact, and a live NGINX-to-FPM request reporting `fpm-fcgi|80514` with Xdebug loaded. Tests run without external network access; temporary profiling data is cleaned up. The full runtime suite invokes this test in addition to the existing `XDEBUG_ENABLED=true` entrypoint test. The complete Docker rebuild and regression suite are run again by the PR workflow.
 
 ## Infrastructure and consumer coverage
 
@@ -51,4 +48,4 @@ Detailed private logs, source commits, lockfile SHA-256 hashes, consumer results
 
 ## Release recommendation
 
-**Keep this PR as a draft. No merge, tag, image publication or deployment.** Resolve Xdebug, complete the full regression suite on both architectures, and finish consumer/runtime/worker/scheduler/Reverb verification before seeking release approval. A green generic base-image build alone is insufficient. Trivy remains informational under the agreed policy; the fresh candidate scans still show the 21 acknowledged tar findings.
+**Keep this PR as a draft. No merge, tag, image publication or deployment.** The default-config Xdebug crash is addressed and feature-tested on both architectures. Complete the PR workflow and finish outstanding consumer/runtime/worker/scheduler/Reverb verification on the fixed candidate before seeking release approval. Consumer evidence below predates the logger fix and is not a new-image acceptance claim. A green generic base-image build alone is insufficient. Trivy remains informational under the agreed policy; the fresh candidate scans still show the 21 acknowledged tar findings.

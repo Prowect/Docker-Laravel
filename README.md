@@ -128,6 +128,8 @@ The image healthcheck uses the internal NGINX endpoint `http://127.0.0.1:8081/he
 
 PHP Xdebug is already preinstalled an would listen to: `host.docker.internal` and port: `9003` as default, which should work fine when working on  You can change this behaviour by overriding: `xdebug.ini`.
 To enable PHP Xdebug you have to define: `XDEBUG_ENABLED` environment variable.
+
+The Alpine 3.25 candidate keeps `xdebug.log` empty (the Xdebug default): configuring any dedicated log target currently crashes this PHP/Xdebug package combination. Development helpers, coverage, step debugging and profiling remain enabled. Critical errors and errors continue through PHP error logging. Custom Xdebug configurations should also leave `xdebug.log` empty until the package issue is resolved.
 You also have to specify settings in your used IDE, for VSCode it would look like that:
 
 **launch.json**
