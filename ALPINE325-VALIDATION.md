@@ -41,6 +41,10 @@ Consumer checks therefore use isolated host-mounted temporary source/build/cache
 
 The primary website passed Composer platform checks, client/admin/SSR builds, application PHP-FPM `/up`, SSR `/health`, existing home-rendering tests and Austrian locale checks. Full ICU data was supplied from signed Alpine packages as required by that consumer's existing Dockerfile. The other four requested primary consumers passed Composer/platform and frontend builds (including configured SSR builds). Full derived Dockerfiles, all runtime roles, database-specific tests and all additional discovered consumers are **not** thereby validated. Database-dependent smoke tests require appropriate isolated database fixtures; SQLite limitations are recorded rather than bypassed.
 
+Additional isolated role checks passed: CRM migrations, empty database queue and a Reverb websocket handshake; eDriveLog migrations, scheduler registration and an empty database queue. CCP role bootstrap is blocked by its MySQL-specific `CHANGE` migration under SQLite. WebRestaurant's SQLite foreign-key migration failure was reproduced with v3.0.7. These are limited smoke checks, not complete role acceptance.
+
+Fresh Trivy 0.77.0 scans of both exact candidate images report **21 HIGH (all tar 7.5.24), 0 CRITICAL**. The scanner warns that Alpine 3.25 is not present in its EOL list; the scans are informational and do not replace functional validation. JSON reports are in the private evidence directory.
+
 Detailed private logs, source commits, lockfile SHA-256 hashes, consumer results and candidate IDs are under `/tmp/laravel-alpine325-validation/` on the task host. They are intentionally not copied into this public repository.
 
 ## Release recommendation
