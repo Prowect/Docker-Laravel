@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented in this file.
 
+## Unreleased
+
+- Move to digest-pinned Alpine 3.25, require PHP CLI/FPM 8.5.14 and retain PHP 8.5 configuration paths and extensions.
+- Install NGINX 1.31.11 and existing modules from the signed nginx.org repository; update NJS to 1.0.3.
+- Update Node.js 24 to 26 while retaining npm 11.21.3 and the compatible tar 7.5.24 patch.
+- Verify PHP SAPI and version via a live NGINX-to-FPM request in the runtime tests.
+- Candidate remains subject to complete consumer regression testing; no release or deployment is included.
+
 ## [3.0.7] - 2026-12-15
 
 ### Security

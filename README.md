@@ -3,11 +3,11 @@
 This Docker image provides everything you need to set up a Laravel application. With this image you can start developing directly without any dependencies.
 
 Following packages are included:
- - Alpine Linux (3.24)
- - PHP and PHP-FPM (8.5.13 or newer within PHP 8.5)
+ - Alpine Linux (3.25)
+ - PHP and PHP-FPM (8.5.14 or newer within PHP 8.5)
  - Composer (2.11.4)
  - NGINX (1.31.11)
- - Node.js (24.24.0 or newer 24.x LTS, from Alpine 3.24)
+ - Node.js (26.15.0 or newer 26.x LTS, from Alpine 3.25)
  - npm (11.21.3, with the compatible tar 7.5.24 security patch)
 
 Also already included/supported:
@@ -46,13 +46,15 @@ Test fresh Laravel 12 and 13 applications, including production Composer/Vite bu
 
 CI runs the base-image tests on AMD64 and ARM64, tests Laravel 12 and 13 on AMD64, and scans both base images before publishing.
 
+NGINX 1.31.11 and its existing dynamic modules are installed from the signed nginx.org Alpine 3.25 repository because an official matching NGINX container tag is unavailable. The signing key is checksum-pinned; APK index and package signature verification remain enabled. Node.js moves from 24 to 26; consuming frontend and SSR builds require validation before release.
+
 ## Security maintenance
 
 GitHub Actions rebuilds with `--pull --no-cache` daily at 04:17 UTC and on manual runs, in addition to the existing push, tag and pull-request triggers. Trivy 0.77.0 scans OS and library packages on both architectures. HIGH/CRITICAL findings are informational: counts appear in the job summary and as workflow warnings, and JSON reports are retained for 30 days. Findings do not block publication; no unfixed vulnerabilities are hidden. Build, functional-test and scanner execution errors still fail the workflow.
 
-After the workflow is merged, successful scheduled builds refresh `latest`. Version tags remain tied to the existing `v*` release process. The current candidate has 21 acknowledged HIGH findings in npm's tar dependency. See [the security update report](SECURITY-UPDATE.md).
+After the workflow is merged, successful scheduled builds refresh `latest`. Version tags remain tied to the existing `v*` release process. The current candidate has 21 acknowledged HIGH findings in npm's tar dependency. See [the v3.0.7 security update report](SECURITY-UPDATE.md) for the previous release and [the Alpine 3.25 candidate validation](ALPINE325-VALIDATION.md) for current blockers.
 
-Enable the Renovate GitHub App for this repository to activate `renovate.json`. It proposes updates for the pinned NGINX digest/tag, GitHub Actions, Trivy, npm and the compatible tar patch. Automatic merging is disabled. NGINX stays on Alpine 3.24, npm on 11.x, and tar on 7.x until their migrations have been reviewed. Composer updates still require updating both the download URL and the official SHA-256 checksum in the Dockerfile.
+Enable the Renovate GitHub App for this repository to activate `renovate.json`. It proposes updates for the pinned Alpine digest/tag, GitHub Actions, Trivy, npm and the compatible tar patch. Automatic merging is disabled. Alpine stays on 3.25, npm on 11.x, and tar on 7.x until their migrations have been reviewed. Composer updates still require updating both the download URL and the official SHA-256 checksum in the Dockerfile.
 
 The Docker build context contains only the Dockerfile, runtime configuration, service scripts and entrypoint. Local data, example applications, credentials and Git history never enter the base-image context. Dependency installation precedes configuration copies so configuration changes reuse dependency layers during local builds. CI deliberately rebuilds dependencies without cache for security checks; its final publishing step reuses the already tested architecture layers from the same Buildx builder.
 

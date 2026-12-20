@@ -47,7 +47,8 @@ cat > "$APP_DIRECTORY/public/index.php" <<'PHP'
 echo (ini_get('expose_php') ? 'on' : 'off')
     .'|'.ini_get('cgi.fix_pathinfo')
     .'|'.ini_get('upload_max_filesize')
-    .'|'.getenv('TEST_FPM_ENV');
+    .'|'.getenv('TEST_FPM_ENV')
+    .'|'.PHP_SAPI.'|'.PHP_VERSION_ID;
 PHP
 
 cat > "$CUSTOM_ENTRYPOINT" <<'SH'
@@ -85,13 +86,6 @@ OUTPUT=$(docker run --rm \
 
 printf '%s\n' "$OUTPUT" | grep -Fqx 'custom-argument=first'
 printf '%s\n' "$OUTPUT" | grep -Fqx 'custom-argument=second argument'
-
-XDEBUG_OUTPUT=$(docker run --rm \
-    -e APP_ENV=local \
-    -e XDEBUG_ENABLED=true \
-    -v "$APP_DIRECTORY:/data/www" \
-    "$IMAGE" php -m)
-printf '%s\n' "$XDEBUG_OUTPUT" | grep -Fqx 'xdebug'
 
 if docker run --rm \
     -e APP_ENV=local \
@@ -136,8 +130,8 @@ docker run --rm \
     "$IMAGE" true > /dev/null
 
 docker run --rm --entrypoint php "$IMAGE" -r '
-    if (PHP_VERSION_ID < 80513 || PHP_VERSION_ID >= 80600) {
-        fwrite(STDERR, "PHP 8.5.13 or newer within PHP 8.5 is required.\n");
+    if (PHP_VERSION_ID < 80514 || PHP_VERSION_ID >= 80600) {
+        fwrite(STDERR, "PHP 8.5.14 or newer within PHP 8.5 is required.\n");
         exit(1);
     }
     foreach (["ctype", "curl", "dom", "exif", "fileinfo", "gd", "iconv", "igbinary", "imagick", "intl", "mbstring", "msgpack", "openssl", "pcntl", "pdo_mysql", "pdo_pgsql", "pdo_sqlite", "Phar", "posix", "redis", "session", "SimpleXML", "sodium", "sockets", "tokenizer", "xml", "xmlreader", "xmlwriter", "zip"] as $extension) {
@@ -169,19 +163,19 @@ RUNTIME_VERSIONS=$(docker run --rm --entrypoint /bin/sh "$IMAGE" -c '
     cat /etc/apk/repositories
 ')
 printf '%s\n' "$RUNTIME_VERSIONS" | grep -Eq '^nginx version: nginx/1\.31\.(1[1-9]|[2-9][0-9])$'
-printf '%s\n' "$RUNTIME_VERSIONS" | grep -Eq '^PHP 8\.5\.(1[3-9]|[2-9][0-9]) .*fpm-fcgi'
-printf '%s\n' "$RUNTIME_VERSIONS" | grep -Eq '^v24\.'
+printf '%s\n' "$RUNTIME_VERSIONS" | grep -Eq '^PHP 8\.5\.(1[4-9]|[2-9][0-9]) .*fpm-fcgi'
+printf '%s\n' "$RUNTIME_VERSIONS" | grep -Eq '^v26\.'
 printf '%s\n' "$RUNTIME_VERSIONS" | grep -Eq '^11\.'
 printf '%s\n' "$RUNTIME_VERSIONS" | grep -Eq '^Composer version 2\.11\.'
-printf '%s\n' "$RUNTIME_VERSIONS" | grep -Eq '^3\.24\.'
-if printf '%s\n' "$RUNTIME_VERSIONS" | grep -E '/v3\.[0-9]+/' | grep -Fqv '/v3.24/'; then
+printf '%s\n' "$RUNTIME_VERSIONS" | grep -Eq '^3\.25\.'
+if printf '%s\n' "$RUNTIME_VERSIONS" | grep -E '/v3\.[0-9]+/' | grep -Fqv '/v3.25/'; then
     echo "Image contains a package repository from another Alpine release." >&2
     exit 1
 fi
 
 docker run --rm --entrypoint /bin/sh "$IMAGE" -c '
     set -eu
-    for requirement in busybox:1.37.0-r32 busybox-binsh:1.37.0-r32 ssl_client:1.37.0-r32 libssl3:3.5.10-r0 libcrypto3:3.5.10-r0 libxml2:2.13.9-r5 sqlite-libs:3.54.1-r0 brotli-libs:1.2.1-r0 curl:8.23.0-r0 libcurl:8.23.0-r0 nodejs:24.24.0-r0; do
+    for requirement in busybox:1.37.0-r32 busybox-binsh:1.37.0-r32 ssl_client:1.37.0-r32 libssl3:3.5.10-r0 libcrypto3:3.5.10-r0 libxml2:2.13.9-r5 sqlite-libs:3.54.1-r0 brotli-libs:1.2.1-r0 curl:8.23.0-r0 libcurl:8.23.0-r0 nodejs:26.15.0-r0; do
         package=${requirement%%:*}
         minimum=${requirement#*:}
         installed=$(apk info -v | sed -n "s/^${package}-//p")
@@ -225,15 +219,24 @@ if [ "$HEALTHY" != true ]; then
 fi
 
 RUNTIME_PHP_INFO=$(docker exec "$CONTAINER_ID" curl --fail --silent http://127.0.0.1/index.php)
-if [ "$RUNTIME_PHP_INFO" != 'off|0|128M|available' ]; then
+if ! printf '%s\n' "$RUNTIME_PHP_INFO" | grep -Eq '^off\|0\|128M\|available\|fpm-fcgi\|805(1[4-9]|[2-9][0-9])$'; then
     echo "Unexpected PHP-FPM settings: $RUNTIME_PHP_INFO" >&2
     exit 1
 fi
+
+echo "Live FPM verified: $RUNTIME_PHP_INFO"
 
 RUNTIME_HEADERS=$(docker exec "$CONTAINER_ID" curl --silent --dump-header - --output /dev/null http://127.0.0.1/index.php)
 if printf '%s\n' "$RUNTIME_HEADERS" | grep -Eiq '^(X-Powered-By:|Server: nginx/)'; then
     echo "Runtime headers expose server version information." >&2
     exit 1
 fi
+
+XDEBUG_OUTPUT=$(docker run --rm \
+    -e APP_ENV=local \
+    -e XDEBUG_ENABLED=true \
+    -v "$APP_DIRECTORY:/data/www" \
+    "$IMAGE" php -m)
+printf '%s\n' "$XDEBUG_OUTPUT" | grep -Fqx 'xdebug'
 
 echo "Entrypoint tests passed."
