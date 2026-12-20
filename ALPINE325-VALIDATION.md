@@ -31,6 +31,8 @@ docker run --rm --ulimit core=0 --entrypoint php "$IMAGE" \
   -d xdebug.log=/dev/stdout -d xdebug.log_level=0 -m
 ```
 
+The functional commit's [GitHub CI run](https://github.com/Prowect/Docker-Laravel/actions/runs/50664339572) independently reproduces a failure on native AMD64: npm tests and the live FPM version check pass, then enabling the existing Xdebug configuration exits **132 (SIGILL)**. The local emulated AMD64 diagnostic hung and was stopped (137), so it is not treated as an additional successful test.
+
 This regression requires resolution before merging or releasing. The candidate does not disable Xdebug features to bypass it.
 
 ## Infrastructure and consumer coverage
@@ -49,4 +51,4 @@ Detailed private logs, source commits, lockfile SHA-256 hashes, consumer results
 
 ## Release recommendation
 
-**Keep this PR as a draft. No merge, tag, image publication or deployment.** Resolve Xdebug, complete the full regression suite on both architectures, and finish consumer/runtime/worker/scheduler/Reverb verification before seeking release approval. A green generic base-image build alone is insufficient. Trivy remains informational under the agreed policy; a fresh complete candidate scan is still outstanding.
+**Keep this PR as a draft. No merge, tag, image publication or deployment.** Resolve Xdebug, complete the full regression suite on both architectures, and finish consumer/runtime/worker/scheduler/Reverb verification before seeking release approval. A green generic base-image build alone is insufficient. Trivy remains informational under the agreed policy; the fresh candidate scans still show the 21 acknowledged tar findings.
