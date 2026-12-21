@@ -1,14 +1,38 @@
-FROM nginx:1.31.11-alpine3.24@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 
 LABEL org.opencontainers.image.title="Docker Laravel by Prowect"
 LABEL org.opencontainers.image.description="Docker image for Laravel applications"
 LABEL org.opencontainers.image.authors="office@prowect.com"
 LABEL org.opencontainers.image.source="https://github.com/Prowect/Docker-Laravel"
 
-ENV ALPINE_VERSION=v3.24
+ENV ALPINE_VERSION=v3.25
+ENV NGINX_VERSION=1.31.11
+ENV PKG_RELEASE=1
+ENV DYNPKG_RELEASE=1
+ENV NJS_VERSION=1.0.3
+ENV NJS_RELEASE=1
 ENV PHP_VERSION=php85
 ENV PHP_FPM_VERSION=php-fpm85
 ENV PHP_INI_DIR=/etc/php85
+
+# Official NGINX Alpine packages; apk verifies index and package signatures.
+ADD --checksum=sha256:ff7cf138acc09f2a5029300ab713fe6a1440605fca72e2bab76a4da9206fec87 \
+    https://nginx.org/keys/nginx_signing.rsa.pub /etc/apk/keys/nginx_signing.rsa.pub
+RUN set -eux; \
+    addgroup -S -g 101 nginx; \
+    adduser -S -D -H -u 101 -h /var/cache/nginx -s /sbin/nologin -G nginx nginx; \
+    apk add --no-cache ca-certificates; \
+    echo '@nginx https://nginx.org/packages/mainline/alpine/v3.25/main' >> /etc/apk/repositories; \
+    apk add --no-cache nginx@nginx=1.31.11-r1 \
+        nginx-module-acme@nginx=1.31.11.0.4.2-r1 \
+        nginx-module-geoip@nginx=1.31.11-r1 \
+        nginx-module-image-filter@nginx=1.31.11-r1 \
+        nginx-module-njs@nginx=1.31.11.1.0.3-r1 \
+        nginx-module-xslt@nginx=1.31.11-r1 \
+        gettext-envsubst tzdata; \
+    mkdir -p /var/log/nginx; \
+    ln -sf /dev/stdout /var/log/nginx/access.log; \
+    ln -sf /dev/stderr /var/log/nginx/error.log
 
 # renovate: datasource=npm depName=npm
 ARG NPM_VERSION=11.21.3
@@ -23,7 +47,7 @@ RUN set -eux; \
         'libxml2>=2.13.9-r5' 'sqlite-libs>=3.54.1-r0' \
         'brotli-libs>=1.2.1-r0' 'curl>=8.23.0-r0' \
         'libcurl>=8.23.0-r0' exiftool imagemagick nghttp2 runit vim \
-        'nodejs>=24.24.0-r0' 'nodejs<25' 'npm<12'; \
+        'nodejs>=26.15.1-r0' 'nodejs<27' npm; \
     npm install --global --ignore-scripts --no-audit --no-fund \
         npm@${NPM_VERSION} tar@${NPM_TAR_VERSION}; \
     npm_root=$(npm root -g); \
@@ -70,11 +94,11 @@ RUN set -eux; \
         ${PHP_VERSION}-xmlreader \
         ${PHP_VERSION}-xmlwriter \
         ${PHP_VERSION}-zip \
-        "${PHP_VERSION}>=8.5.13-r0"; \
+        "${PHP_VERSION}>=8.5.14-r0"; \
     ln -sf /usr/bin/${PHP_VERSION} /usr/bin/php; \
     ln -sf /usr/sbin/${PHP_FPM_VERSION} /usr/sbin/php-fpm; \
     ln -sf /var/log/${PHP_VERSION}/error.log /dev/stderr; \
-    php -r 'if (PHP_VERSION_ID < 80513 || PHP_VERSION_ID >= 80600) { exit(1); }'; \
+    php -r 'if (PHP_VERSION_ID < 80514 || PHP_VERSION_ID >= 80600) { exit(1); }'; \
     php-fpm -v
 
 # install a verified Composer release
@@ -124,6 +148,8 @@ RUN chmod +x /main-entrypoint.sh
 
 # inject laravel cronjobs
 RUN echo "* * * * * /usr/bin/php /data/www/artisan schedule:run" >> /etc/crontabs/nginx
+
+STOPSIGNAL SIGQUIT
 
 WORKDIR /data/www
 

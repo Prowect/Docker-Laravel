@@ -2,6 +2,23 @@
 
 All notable changes to this project are documented in this file.
 
+## [3.1.0] - 2026-12-21
+
+### Changed
+
+- Move from Alpine 3.24 to digest-pinned Alpine 3.25 and require PHP CLI/FPM 8.5.14; retain PHP 8.5 paths and all existing extensions.
+- Update Node.js 24 to the current stable LTS 26.15.1; require at least that patch within Node 26. npm remains 11.21.3 with its API-compatible tar 7.5.24 patch.
+- Install NGINX 1.31.11 and existing modules from the signed nginx.org Alpine 3.25 repository with a checksum-pinned signing key; update NJS to 1.0.3.
+- Avoid the packaged Xdebug logger startup crash by leaving `xdebug.log` empty. Existing develop/debug/coverage/profile modes and PHP error logging remain available; custom non-empty Xdebug log targets remain affected.
+
+### Validation and adoption
+
+- Verify CLI and live NGINX-to-FPM PHP version, real Xdebug DBGp/coverage/profiling, npm archives/lockfiles/ci/npx, and Laravel 12/13 production builds and HTTP on AMD64 and ARM64.
+- Complete no-cache production-image builds and database, HTTP, frontend/SSR, queue, scheduler and realtime checks for five existing consumers on both architectures with unchanged lockfiles. Two consumers required separate packaging/configuration corrections, which must be adopted before switching their base image. See [validation and migration notes](ALPINE325-VALIDATION.md).
+- Rebuild native Node dependencies for Node 26 and check project engine constraints. PHP dependency sets rejecting PHP 8.5 require separate project updates.
+- Keep 21 acknowledged HIGH findings in npm's tar dependency visible and non-blocking; 0 CRITICAL in the recorded candidate scans. No suppressions or tar-8 API substitution.
+- Retain users, permissions, workdir, entrypoint, service scripts and the combined build/production image. Daily rebuilds refresh `latest`; versioned tags support gradual project adoption.
+
 ## [3.0.7] - 2026-12-15
 
 ### Security

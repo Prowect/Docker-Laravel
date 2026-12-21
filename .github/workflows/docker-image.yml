@@ -58,6 +58,11 @@ jobs:
       - name: Test ARM64 image
         run: ./tests/entrypoint.sh docker-laravel:scan-arm64
 
+      - name: Test Laravel 12 and 13 on ARM64
+        run: |
+          ./tests/laravel.sh docker-laravel:scan-arm64 12
+          ./tests/laravel.sh docker-laravel:scan-arm64 13
+
       - name: Scan image for vulnerabilities
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
