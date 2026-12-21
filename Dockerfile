@@ -47,7 +47,7 @@ RUN set -eux; \
         'libxml2>=2.13.9-r5' 'sqlite-libs>=3.54.1-r0' \
         'brotli-libs>=1.2.1-r0' 'curl>=8.23.0-r0' \
         'libcurl>=8.23.0-r0' exiftool imagemagick nghttp2 runit vim \
-        'nodejs>=26.15.0-r0' 'nodejs<27' npm; \
+        'nodejs>=26.15.1-r0' 'nodejs<27' npm; \
     npm install --global --ignore-scripts --no-audit --no-fund \
         npm@${NPM_VERSION} tar@${NPM_TAR_VERSION}; \
     npm_root=$(npm root -g); \

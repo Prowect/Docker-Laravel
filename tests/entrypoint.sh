@@ -175,7 +175,7 @@ fi
 
 docker run --rm --entrypoint /bin/sh "$IMAGE" -c '
     set -eu
-    for requirement in busybox:1.37.0-r32 busybox-binsh:1.37.0-r32 ssl_client:1.37.0-r32 libssl3:3.5.10-r0 libcrypto3:3.5.10-r0 libxml2:2.13.9-r5 sqlite-libs:3.54.1-r0 brotli-libs:1.2.1-r0 curl:8.23.0-r0 libcurl:8.23.0-r0 nodejs:26.15.0-r0; do
+    for requirement in busybox:1.37.0-r32 busybox-binsh:1.37.0-r32 ssl_client:1.37.0-r32 libssl3:3.5.10-r0 libcrypto3:3.5.10-r0 libxml2:2.13.9-r5 sqlite-libs:3.54.1-r0 brotli-libs:1.2.1-r0 curl:8.23.0-r0 libcurl:8.23.0-r0 nodejs:26.15.1-r0; do
         package=${requirement%%:*}
         minimum=${requirement#*:}
         installed=$(apk info -v | sed -n "s/^${package}-//p")
